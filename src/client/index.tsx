@@ -18,6 +18,7 @@ import { pickDelegate } from './host-node.ts'
 import { runtime } from './runtime.ts'
 import { syncGhostsSoon } from './turn-ghost.ts'
 import { watchComposerResize } from './composer-resize.ts'
+import { setSideChatDeps } from './side-chat.ts'
 import { watchWideTables } from './wide-tables.ts'
 import {
   currentSessionId,
@@ -294,6 +295,14 @@ export function apply(ctx: ClientContext): void {
     })
   setFileOpener(openPath)
   ctx.effect(() => () => setFileOpener(null), 'select-quote-with-edit: file chip opener')
+
+  // 「在侧边对话中提问」：会话与右侧栏服务都按点击那一刻现取（服务可能比本插件晚就绪）。
+  setSideChatDeps({
+    service: sidebarService,
+    sessionId: () => currentSessionId(safeGet('sessions')) ?? null,
+    cwd: () => cwdOfSession(safeGet('sessions'), currentSessionId(safeGet('sessions'))) ?? null,
+  })
+  ctx.effect(() => () => setSideChatDeps(null), 'select-quote-with-edit: side chat opener')
 
   // 文件胶囊自己的引用来源：序列化成 `@路径`，点击转给右侧编辑器。
   ctx.effect(

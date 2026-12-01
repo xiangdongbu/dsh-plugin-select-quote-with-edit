@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from './i18n.ts'
-import { CheckIcon, CopyIcon, QuoteIcon } from './icons.tsx'
+import { CheckIcon, CopyIcon, QuoteIcon, SideChatIcon } from './icons.tsx'
 import { addQuote } from './store.ts'
 import {
   copyText,
@@ -11,6 +11,7 @@ import {
   type SelectionSnapshot,
 } from './dom.ts'
 import { ensureStyles } from './styles.ts'
+import { askInSideChat, sideChatAvailable } from './side-chat.ts'
 
 interface ToolbarState {
   readonly text: string
@@ -119,11 +120,20 @@ export function SelectionToolbar(): React.ReactNode {
     focusComposer()
   }, [])
 
+  const onSideChat = useCallback((): void => {
+    const text = stateRef.current?.text
+    if (!text) return
+    if (!askInSideChat(text)) return
+    window.getSelection()?.removeAllRanges()
+    setState(null)
+    setCopied(false)
+  }, [])
+
   if (!state) return null
 
   // Center above the first line of the selection; flip below the last line
   // when there is no headroom, and clamp horizontally to the viewport.
-  const approxWidth = 200
+  const approxWidth = 320
   let left = state.firstRect.left + state.firstRect.width / 2
   left = Math.min(Math.max(left, approxWidth / 2 + 8), window.innerWidth - approxWidth / 2 - 8)
   const above = state.firstRect.top >= 76
@@ -149,6 +159,12 @@ export function SelectionToolbar(): React.ReactNode {
           <QuoteIcon />
           <span>{t('toolbar.add')}</span>
         </button>
+        {sideChatAvailable() ? (
+          <button type="button" className="dsqe-toolbarBtn" onClick={onSideChat}>
+            <SideChatIcon />
+            <span>{t('toolbar.sideChat')}</span>
+          </button>
+        ) : null}
       </span>
     </div>,
     document.body,

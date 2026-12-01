@@ -90,3 +90,20 @@ export function FolderIcon(_props: IconProps): React.ReactNode {
     </svg>
   )
 }
+
+/** 侧边对话图标：右侧一条窄栏 + 一个对话气泡（「在侧边对话中提问」）。 */
+export function SideChatIcon(_props: IconProps): React.ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.6" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M9.6 2.8v10.4" stroke="currentColor" strokeWidth="1.3" />
+      <path
+        d="M4.1 6.1h2.9M4.1 8.3h2.1"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <circle cx="11.8" cy="7.9" r="0.85" fill="currentColor" />
+    </svg>
+  )
+}

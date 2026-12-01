@@ -161,6 +161,8 @@ export interface BetterSidebarLike {
   ) => void
   /** 它的 HTTP 路由基址（`sidebar/api/<method>`）；用来确认文件真的存在。 */
   hostRouteUrl?: (path: string, baseUrl?: string) => unknown
+  /** 切到某个右侧栏 tab（`{ type: 'sidechat' }` 即侧边对话）。 */
+  openTab?: (seed: { type: string }, scope?: { sessionId: string; cwd?: string }) => unknown
 }
 
 export interface FileLinkDeps {
