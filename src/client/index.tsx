@@ -296,11 +296,125 @@ export function apply(ctx: ClientContext): void {
   setFileOpener(openPath)
   ctx.effect(() => () => setFileOpener(null), 'select-quote-with-edit: file chip opener')
 
-  // 「在侧边对话中提问」：会话与右侧栏服务都按点击那一刻现取（服务可能比本插件晚就绪）。
+  /**
+   * 官方侧边对话插件（`@deepseek-ai/dsh-client-ui-sidechat`，0.3.x 起由它提供侧边对话；
+   * better-sidebar 0.35 自己不再实现，只渲染官方的会话）。桥接两件事：
+   * - `remote.sidechat.fork({ sessionId })`：从当前会话分叉出侧边子会话；
+   * - `sidebarRight.openResourceIn(host, "dsh-resource://sidechat/session/<childId>")`：在右侧栏打开它。
+   * 两者都先拿一个可选作用域，避免插件缺失时把整个 apply 卡住。
+   */
+  const officialSidechat: {
+    fork?: (input: { sessionId: string }) => unknown
+    right?: {
+      openResourceIn?: (host: string, address: string) => unknown
+      mounted?: { getSnapshot?: () => unknown }
+    }
+  } = {}
+  ctx.effect(() => {
+    const inject = (ctx as unknown as {
+      inject?: (names: readonly string[], callback: (child: Record<string, unknown>) => unknown) => unknown
+    }).inject
+    if (typeof inject !== 'function') return
+    const dispose = inject(['remote', 'sidebarRight'], (child) => {
+      const read = (name: string): unknown => {
+        try {
+          const get = child.get
+          const value = typeof get === 'function' ? (get as (key: string) => unknown).call(child, name) : undefined
+          return value ?? child[name]
+        } catch {
+          return undefined
+        }
+      }
+      officialSidechat.right = read('sidebarRight') as typeof officialSidechat.right
+      const bind = (): void => {
+        try {
+          const get = child.get
+          const ns = typeof get === 'function' ? (get as (key: string) => unknown).call(child, 'remote.sidechat') : undefined
+          const fork = ns !== null && typeof ns === 'object' ? (ns as { fork?: unknown }).fork : undefined
+          officialSidechat.fork = typeof fork === 'function'
+            ? (input) => (fork as (this: unknown, input: unknown) => unknown).call(ns, input)
+            : undefined
+        } catch {
+          officialSidechat.fork = undefined
+        }
+      }
+      bind()
+      const off = typeof child.on === 'function'
+        ? (child.on as (event: string, cb: (name: string) => void) => unknown).call(child, 'internal/service', (name: string) => {
+          if (name === 'remote.sidechat') bind()
+        })
+        : undefined
+      return () => {
+        if (typeof off === 'function') (off as () => void)()
+        officialSidechat.fork = undefined
+      }
+    })
+    return () => {
+      officialSidechat.fork = undefined
+      officialSidechat.right = undefined
+      if (typeof dispose === 'function') (dispose as () => void)()
+    }
+  }, 'select-quote-with-edit: official sidechat bridge')
+
+  const askInOfficialSideChat = (text: string): boolean => {
+    const fork = officialSidechat.fork
+    const right = officialSidechat.right
+    if (fork === undefined || right === undefined || typeof right.openResourceIn !== 'function') return false
+    const rawSession = currentSessionId(safeGet('sessions')) ?? null
+    if (rawSession === null) return false
+
+    // 侧边对话不能嵌套：若当前就在侧边对话里，分叉它所属的主会话。
+    let source = rawSession
+    try {
+      const sessions = safeGet('sessions') as
+        | { list?: { getSnapshot?: () => { byId?: Record<string, { origin?: string; parentId?: string }> } } }
+        | undefined
+      const row = sessions?.list?.getSnapshot?.()?.byId?.[rawSession]
+      if (row?.origin === 'side' && typeof row.parentId === 'string' && row.parentId !== '') source = row.parentId
+    } catch {}
+
+    void (async () => {
+      try {
+        const result = (await fork({ sessionId: source })) as
+          | { ok?: boolean; value?: { sessionId?: string }; sessionId?: string }
+          | undefined
+        if (result?.ok === false) return
+        const childId = result?.value?.sessionId ?? result?.sessionId
+        if (typeof childId !== 'string' || childId === '') return
+        const mounted = right.mounted?.getSnapshot?.()
+        const host = typeof mounted === 'string' && mounted !== '' ? mounted : source
+        right.openResourceIn?.(host, `dsh-resource://sidechat/session/${encodeURIComponent(childId)}`)
+        // 草稿要等子会话的输入作用域就绪，最多等 2 秒（与 better-sidebar 自身的做法一致）。
+        let attempts = 0
+        const seed = (): void => {
+          attempts += 1
+          try {
+            const sessions = safeGet('sessions') as { scope?: (id: string) => unknown } | undefined
+            const conversation = safeGet('conversation') as
+              | { input?: { for?: (scope: unknown) => { setDraft?: (value: string) => void } } }
+              | undefined
+            const scope = sessions?.scope?.(childId)
+            if (scope !== undefined && conversation?.input?.for !== undefined) {
+              conversation.input.for(scope).setDraft?.(text)
+              return
+            }
+          } catch {}
+          if (attempts < 40) window.setTimeout(seed, 50)
+        }
+        window.setTimeout(seed, 0)
+      } catch {}
+    })()
+    return true
+  }
+
+  // 「在侧边对话中提问」：优先走官方侧边对话的 fork；没有官方插件时回退到 older
+  // better-sidebar 的 openTab + 输入框预填（0.32 及更早的实现）。
   setSideChatDeps({
     service: sidebarService,
     sessionId: () => currentSessionId(safeGet('sessions')) ?? null,
     cwd: () => cwdOfSession(safeGet('sessions'), currentSessionId(safeGet('sessions'))) ?? null,
+    officialAvailable: () => officialSidechat.fork !== undefined || officialSidechat.right !== undefined,
+    askOfficial: askInOfficialSideChat,
   })
   ctx.effect(() => () => setSideChatDeps(null), 'select-quote-with-edit: side chat opener')
 

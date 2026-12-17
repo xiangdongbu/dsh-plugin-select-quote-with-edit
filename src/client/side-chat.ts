@@ -20,6 +20,16 @@ export interface SideChatDeps {
   sessionId(): string | null
   /** 当前会话工作目录（可选，透传给 openTab 的 scope）。 */
   cwd(): string | null
+  /**
+   * 官方侧边对话（`@deepseek-ai/dsh-client-ui-sidechat`）是否可用。
+   * better-sidebar 0.35 起自己不再实现侧边对话，只渲染官方插件的会话。
+   */
+  officialAvailable?: () => boolean
+  /**
+   * 走官方入口：fork 一个侧边子会话并把文本预填进它的草稿。
+   * 返回 false 表示官方插件/桥接暂不可用，调用方回退到旧路径。
+   */
+  askOfficial?: (text: string) => boolean
 }
 
 let deps: SideChatDeps | null = null
@@ -30,6 +40,7 @@ export function setSideChatDeps(next: SideChatDeps | null): void {
 
 /** 侧边对话是否可用：装着 better-sidebar 且它确实暴露了 openTab。 */
 export function sideChatAvailable(): boolean {
+  if (deps?.officialAvailable?.() === true) return true
   const service = deps?.service() ?? null
   return service !== null && typeof service.openTab === 'function'
 }
@@ -80,6 +91,7 @@ function prefillWhenReady(text: string, deadline: number): void {
 export function askInSideChat(raw: string): boolean {
   const text = raw.trim()
   if (deps === null || text === '') return false
+  if (deps.askOfficial !== undefined && deps.askOfficial(text)) return true
   const service = deps.service()
   const sessionId = deps.sessionId()
   if (service === null || typeof service.openTab !== 'function' || sessionId === null) return false
