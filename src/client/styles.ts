@@ -91,44 +91,6 @@ body[data-ds-dark-theme] {
    so hide the other one to avoid two undo icons in the same action row. */
 .dsh-rewind-btn { display: none !important; }
 
-/* ---------- 划词工具条 ---------- */
-.dsqe-toolbar {
-  position: fixed;
-  z-index: 60;
-  padding: 5px 8px;
-  border-radius: 12px;
-  background: var(--dsqe-surface);
-  -webkit-backdrop-filter: ${BACKDROP};
-  backdrop-filter: ${BACKDROP};
-  box-shadow: var(--dsqe-shadow);
-  font-family: inherit;
-}
-.dsqe-toolbarRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  animation: dsqe-rise-in 0.14s ease-out;
-}
-.dsqe-toolbarBtn {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--dsqe-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.dsqe-toolbarBtn:hover { background: rgba(127, 127, 127, 0.16); }
-.dsqe-toolbarBtn svg { width: 14px; height: 14px; opacity: 0.9; }
-
 @keyframes dsqe-rise-in {
   from { transform: translateY(4px) scale(0.97); }
 }

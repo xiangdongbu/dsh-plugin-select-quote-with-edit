@@ -269,9 +269,9 @@ try {
 
 const slotOf = (name) => registered.slots.filter((entry) => entry.def.name === name)
 check(
-  'registers shell.overlay toolbar + source mark + detail drawer',
-  slotOf('shell.overlay').length === 3 &&
-    slotOf('shell.overlay').some((entry) => entry.def.id === 'select-quote-with-edit-toolbar') &&
+  'registers shell.overlay source mark + detail drawer (selection toolbar removed)',
+  slotOf('shell.overlay').length === 2 &&
+    !slotOf('shell.overlay').some((entry) => entry.def.id === 'select-quote-with-edit-toolbar') &&
     slotOf('shell.overlay').some((entry) => entry.def.id === 'select-quote-with-edit-source-mark') &&
     slotOf('shell.overlay').some((entry) => entry.def.id === 'select-quote-with-edit-detail'),
   JSON.stringify(slotOf('shell.overlay').map((entry) => entry.def.id)),

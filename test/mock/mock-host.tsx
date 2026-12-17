@@ -1040,10 +1040,6 @@ function textNodeMap(host: Element): { node: Text; start: number; end: number }[
   state(): Record<string, unknown> {
     return {
       messages: document.querySelectorAll('[data-chat-flow-key]').length,
-      pluginToolbar: (() => {
-        const bar = document.querySelector('.dsqe-toolbar')
-        return bar ? window.__test.toolbarLabels() : null
-      })(),
       pendingChips: document.querySelectorAll('.dsqe-chipRow .dsqe-chip').length,
       pendingChipText: document.querySelector('.dsqe-chipRow .dsqe-chipText')?.textContent?.slice(0, 10) ?? null,
       draft: JSON.stringify(draftStore.draft),
@@ -1100,11 +1096,6 @@ function textNodeMap(host: Element): { node: Text; start: number; end: number }[
       markerRows: document.querySelectorAll('[data-dsqe-user]').length,
       errors: window.__errors ?? [],
     }
-  },
-  toolbarLabels(): string[] {
-    return Array.from(document.querySelectorAll('.dsqe-toolbarBtn span')).map(
-      (element) => element.textContent ?? '',
-    )
   },
 }
 

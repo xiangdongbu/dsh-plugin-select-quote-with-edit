@@ -7,10 +7,6 @@ type Dict = Record<string, string>
 
 export const DICTIONARIES: Record<string, Dict> = {
   zh: {
-    'toolbar.copy': '复制',
-    'toolbar.copied': '已复制',
-    'toolbar.add': '添加到对话',
-    'toolbar.sideChat': '在侧边对话中提问',
     'chip.remove': '删除引用',
     'chip.longRemove': '删除超长文本',
     'chip.locate': '点击定位到原文',
@@ -50,10 +46,6 @@ export const DICTIONARIES: Record<string, Dict> = {
     'time.otherYear': '{y}年{m}月{d}日',
   },
   en: {
-    'toolbar.copy': 'Copy',
-    'toolbar.copied': 'Copied',
-    'toolbar.add': 'Add to conversation',
-    'toolbar.sideChat': 'Ask in side chat',
     'chip.remove': 'Remove quote',
     'chip.longRemove': 'Remove long text',
     'chip.locate': 'Click to jump to the source',
