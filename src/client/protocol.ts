@@ -71,7 +71,7 @@ export function stripDraftMarker(draft: string): string {
  * Paste at or above this many characters becomes a long-text capsule chip
  * instead of literal editor text (see paste.ts).
  */
-export const LONG_TEXT_THRESHOLD = 500
+export const LONG_TEXT_THRESHOLD = 1000
 
 /** Short one-line preview of a quote body. */
 export function previewTitle(text: string, max = 24): string {

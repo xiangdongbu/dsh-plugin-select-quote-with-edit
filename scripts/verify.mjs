@@ -406,8 +406,8 @@ const {
     scanQuotes(composeMessage('x', [{ id: 'q6', text: '普通引用' }])).quotes[0].long === undefined,
   )
   check(
-    'long-text threshold is exported for the paste interceptor',
-    typeof protocol.LONG_TEXT_THRESHOLD === 'number' && protocol.LONG_TEXT_THRESHOLD > 0,
+    'long-text threshold is 1000 characters for the paste interceptor',
+    protocol.LONG_TEXT_THRESHOLD === 1000,
   )
   check(
     'inline chip placeholders are stripped before the message is composed',
